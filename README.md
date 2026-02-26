@@ -279,13 +279,3 @@ Profit = (Sale Price - Import Price) × Quantity
 
 Developed by **Kinin**
 Spring Boot Phone Shop Backend API
-
----
-
-If you want, I can also generate:
-
-* 🔐 Full security documentation section
-* 🐳 Dockerfile + docker-compose
-* 📊 Complete ERD diagram
-* 🧪 Testing README section
-* 📦 Production deployment guide
