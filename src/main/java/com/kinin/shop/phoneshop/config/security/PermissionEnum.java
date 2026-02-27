@@ -11,6 +11,6 @@ public enum PermissionEnum {
     MODEL_WRITE("model:write"),
     MODEL_READ("model:read");
 
-    private String description;
+    private final String description;
 
 }

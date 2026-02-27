@@ -24,43 +24,51 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 @Slf4j
 public class TokenVerifyFilter extends OncePerRequestFilter {
+
+    private final String secretKey = "abcddfdsf1243abcddfdsf1243abcddfdsf1243";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String authorizationHeader = request.getHeader("Authorization");
-        if(Objects.isNull(authorizationHeader) || !authorizationHeader.startsWith("Bearer ")) {
+
+        String authHeader = request.getHeader("Authorization");
+
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authorizationHeader.replace("Bearer ", "");
-        String secretKey ="abcddfdsf1243abcddfdsf1243abcddfdsf1243";
+        String token = authHeader.substring(7);
 
         try {
-            Jws<Claims> claimsJws = Jwts.parser()
+            Claims claims = Jwts.parserBuilder() // Use parserBuilder for newer jjwt versions
                     .setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes()))
-                    .parseClaimsJws(token);
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
 
-            Claims body = claimsJws.getBody();
-            String username = body.getSubject();
-            List<Map<String, String>> authorities = (List<Map<String, String>>) body.get("authorities");
+            String username = claims.getSubject();
 
-            Set<SimpleGrantedAuthority> grantedAuthorities = authorities.stream()
-                    .map(x -> new SimpleGrantedAuthority(x.get("authority")))
+            // Fix: Cast to List of Maps because Spring Security serializes authorities as objects
+            List<Map<String, String>> authoritiesMap = (List<Map<String, String>>) claims.get("authorities");
+
+            Set<SimpleGrantedAuthority> grantedAuthorities = authoritiesMap.stream()
+                    .map(m -> new SimpleGrantedAuthority(m.get("authority")))
                     .collect(Collectors.toSet());
 
-            Authentication authentication = new UsernamePasswordAuthenticationToken(username, null, grantedAuthorities);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            filterChain.doFilter(request, response);
-        }catch(ExpiredJwtException e) {
-            log.info(e.getMessage());
-            //e.printStackTrace();
-            throw new ApiException(HttpStatus.BAD_REQUEST, e.getMessage());
-        }
-    }
+            UsernamePasswordAuthenticationToken auth =
+                    new UsernamePasswordAuthenticationToken(username, null, grantedAuthorities);
 
+            SecurityContextHolder.getContext().setAuthentication(auth);
+
+        } catch (ExpiredJwtException e) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Token has expired");
+        } catch (Exception e) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid Token");
+        }
+
+        filterChain.doFilter(request, response);
+    }
 }

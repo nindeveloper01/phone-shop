@@ -62,10 +62,6 @@ public class BrandServiceImpl implements BrandService {
         BrandSpec brandSpec = new BrandSpec(brandFilter);
 
         Pageable pageable = PageUtil.getPageable(pageNumber, pageLimit);
-
-        //Pageable
-        //Page<Brand> findAll = brandRepository.findAll(brandSpec, org.springframework.data.domain.Pageable.ofSize(0));
-
         return brandRepository.findAll(brandSpec, pageable);
     }
 
